@@ -21,4 +21,26 @@
     fbq('init', META_PIXEL_ID);
     fbq('track', 'PageView');
   }
+  // Count clicks that lead to a consult, questionnaire or checklist download.
+  document.addEventListener('click', function (e) {
+    var el = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+    if (!el) return;
+    var href = el.getAttribute('href') || '';
+    var type = null, isLead = false;
+    if (/jotform\.com\/nysdbladvisor\/15_min_consult/i.test(href)) { type = 'consult_booking'; isLead = true; }
+    else if (/jotform\.com\/nysdbladvisor\/pflquestionnaire/i.test(href)) { type = /_ESP/i.test(href) ? 'questionnaire_es' : 'questionnaire'; isLead = true; }
+    else if (/\.pdf(\?|#|$)/i.test(href)) { type = 'checklist_download'; }
+    if (!type) return;
+    var page = location.pathname;
+    try {
+      if (window.gtag) {
+        if (isLead) gtag('event', 'generate_lead', { lead_type: type, page_path: page, transport_type: 'beacon' });
+        else gtag('event', 'checklist_download', { file: href, page_path: page, transport_type: 'beacon' });
+      }
+      if (window.fbq) {
+        if (isLead) fbq('track', 'Lead', { content_name: type });
+        else fbq('trackCustom', 'ChecklistDownload', { content_name: href });
+      }
+    } catch (err) {}
+  }, true);
 })();
